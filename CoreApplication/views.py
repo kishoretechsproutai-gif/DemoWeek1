@@ -336,6 +336,8 @@ def shopify_webhook_view(request, company_user_id, topic):
 
 
 # ---------------- Register & Login ----------------
+
+from django.shortcuts import render,redirect
 class RegisterView(APIView):
     permission_classes = [AllowAny]
     def post(self, request):
@@ -349,8 +351,10 @@ class RegisterView(APIView):
         user = CompanyUser(company=company, email=email)
         user.set_password(password)
         user.save()
-        return Response({"message": "User registered successfully"}, status=status.HTTP_201_CREATED)
-
+        # return Response({"message": "User registered successfully"}, status=status.HTTP_201_CREATED)
+        return redirect('DemoLogin')
+    
+    
 class LoginView(APIView):
     permission_classes = [AllowAny]
     def post(self, request):
@@ -364,7 +368,8 @@ class LoginView(APIView):
             return Response({"error": "Invalid credentials"}, status=status.HTTP_400_BAD_REQUEST)
         refresh = RefreshToken.for_user(user)
         access_token = str(refresh.access_token)
-        return Response({"access_token": access_token, "expires_in_days": 15}, status=status.HTTP_200_OK)
+        #return Response({"access_token": access_token, "expires_in_days": 15}, status=status.HTTP_200_OK)
+        return redirect('DemoDashboard')
 
 # ---------------- Save & Get Shopify Credentials ----------------
 class SaveShopifyCredentialsView(APIView):
@@ -401,3 +406,36 @@ class GetShopifyCredentialsView(APIView):
             return Response({"shopify_access_token": decrypted_token, "shopify_store_url": decrypted_url}, status=status.HTTP_200_OK)
         except Exception as e:
             return Response({"error": f"Failed to decrypt credentials: {str(e)}"}, status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+
+
+
+# ---------------------------------------------------Demo Templates only
+from django.shortcuts import render
+def landing_page(request):
+    return render(request, 'CoreApplication/landingpage.html')
+
+from django.shortcuts import render
+def register_page(request):
+    return render(request, 'CoreApplication/register.html')
+
+from django.shortcuts import render
+def login_page(request):
+    return render(request, 'CoreApplication/login.html')
+
+from django.shortcuts import render
+def dashboard_page(request):
+    return render(request, 'CoreApplication/dashboard.html')
+
+from django.shortcuts import render
+def settings_page(request):
+    return render(request, 'CoreApplication/settings.html')
+
+from django.shortcuts import render, redirect
+def master_datahub_page(request):
+    skucount=ProductVariant.objects.filter(company_id=2).count()
+    print("SKU Count:",skucount)
+    categories=Product.objects.values('product_type').distinct().filter(company_id=2).count()
+    print("Categories:",categories)
+    inactiveproducts=Product.objects.filter(status='draft',company_id=2).count()
+    print("Inactive Products:",inactiveproducts)
+    return render(request, 'CoreApplication/masterdatahub.html',{'skucount':skucount,'categories':categories,'inactiveproducts':inactiveproducts})

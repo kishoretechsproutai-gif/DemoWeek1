@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Master Data Hub - Trooba AI Inventory Forecasting</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    * { 
+        margin:0; 
+        padding:0; 
+        box-sizing:border-box; 
+        font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+    }
+    
+    :root { 
+        --primary:#2563eb; 
+        --primary-dark:#1d4ed8; 
+        --secondary:#7e22ce; 
+        --dark:#1e293b; 
+        --gray:#64748b; 
+        --light-gray:#f1f5f9;
+        --success:#10b981;
+        --warning:#f59e0b;
+        --error:#ef4444; 
+        --sidebar-width:260px; 
+        --header-height:70px; 
+    }
+    
+    body { 
+        color: var(--dark); 
+        background-color: #f9fafb; 
+        overflow-x:hidden; 
+        line-height: 1.6;
+    }
+
+    .dashboard-container { 
+        display:flex; 
+        min-height:100vh; 
+    }
+    
+    .sidebar { 
+        width: var(--sidebar-width); 
+        background: var(--dark); 
+        color:white; 
+        position:fixed; 
+        height:100vh; 
+        overflow-y:auto; 
+        z-index:1000; 
+        transition: all 0.3s ease; 
+    }
+    
+    .sidebar-header { 
+        padding:24px 20px; 
+        border-bottom:1px solid rgba(255,255,255,0.1); 
+        display:flex; 
+        align-items:center; 
+    }
+    
+    .sidebar-logo { 
+        font-size:22px; 
+        font-weight:700; 
+        color:white; 
+        display:flex; 
+        align-items:center; 
+    }
+    
+    .sidebar-logo i { 
+        margin-right:10px; 
+        color: var(--primary); 
+    }
+    
+    .sidebar-menu { 
+        padding:20px 0; 
+    }
+    
+    .menu-label { 
+        padding:10px 20px; 
+        font-size:12px; 
+        text-transform:uppercase; 
+        color:#94a3b8; 
+        letter-spacing:1px; 
+    }
+    
+    .menu-item { 
+        display:flex; 
+        align-items:center; 
+        padding:14px 20px; 
+        color:#cbd5e1; 
+        text-decoration:none; 
+        transition: all 0.3s; 
+        border-left:4px solid transparent; 
+    }
+    
+    .menu-item:hover, .menu-item.active { 
+        background-color: rgba(255,255,255,0.05); 
+        color:white; 
+        border-left-color: var(--primary); 
+    }
+    
+    .menu-item i { 
+        margin-right:12px; 
+        width:20px; 
+        text-align:center; 
+    }
+    
+    .menu-item.active i { 
+        color: var(--primary); 
+    }
+    
+    .main-content { 
+        flex:1; 
+        margin-left: var(--sidebar-width); 
+        width: calc(100% - var(--sidebar-width)); 
+    }
+
+    .header { 
+        height: var(--header-height); 
+        background:white; 
+        box-shadow: 0 4px 12px rgba(0,0,0,0.05); 
+        display:flex; 
+        align-items:center; 
+        justify-content:space-between; 
+        padding:0 30px; 
+        position:sticky; 
+        top:0; 
+        z-index:100; 
+    }
+    
+    .header-right {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+    }
+    
+    .user-profile {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    
+    .user-avatar {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(45deg, var(--primary), var(--secondary));
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 600;
+    }
+    
+    .content { 
+        padding:30px; 
+    }
+    
+    .page-header { 
+        display:flex; 
+        justify-content:space-between; 
+        align-items:center; 
+        margin-bottom:30px; 
+    }
+    
+    .page-title { 
+        font-size:28px; 
+        font-weight:700; 
+        color: var(--dark); 
+        background: linear-gradient(45deg, var(--primary), var(--secondary));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+    }
+    
+    .cards-container { 
+        display:grid;
+        grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+        gap:24px; 
+        margin-bottom: 40px;
+    }
+    
+    .dashboard-card { 
+        background:white; 
+        border-radius:16px; 
+        padding:28px; 
+        box-shadow:0 6px 18px rgba(0,0,0,0.05); 
+        display:flex; 
+        flex-direction:column;
+        transition: transform 0.3s, box-shadow 0.3s;
+        border: 1px solid rgba(0,0,0,0.03);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .dashboard-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary), var(--secondary));
+    }
+    
+    .dashboard-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 12px 24px rgba(0,0,0,0.08);
+    }
+    
+    .card-icon { 
+        width:60px; 
+        height:60px; 
+        border-radius:14px; 
+        display:flex; 
+        align-items:center; 
+        justify-content:center; 
+        color:white; 
+        font-size:24px; 
+        margin-bottom:20px;
+        background: linear-gradient(45deg, var(--primary), var(--secondary));
+        box-shadow: 0 6px 12px rgba(37, 99, 235, 0.2);
+    }
+    
+    .card-title { 
+        font-size:16px; 
+        font-weight:600; 
+        color: var(--gray); 
+        margin-bottom:12px; 
+        letter-spacing: 0.5px;
+    }
+    
+    .card-value { 
+        font-size:36px; 
+        font-weight:800; 
+        color: var(--dark); 
+        margin-bottom: 8px;
+    }
+    
+    .card-description {
+        font-size: 14px;
+        color: var(--gray);
+        margin-top: 8px;
+    }
+    
+    /* SKU Activity Section */
+    .sku-activity-section {
+        background: white;
+        border-radius: 16px;
+        padding: 30px;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.05);
+        border: 1px solid rgba(0,0,0,0.03);
+    }
+    
+    .section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 24px;
+        padding-bottom: 16px;
+        border-bottom: 1px solid var(--light-gray);
+    }
+    
+    .section-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: var(--dark);
+    }
+    
+    .activity-placeholder {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        padding: 60px 20px;
+        text-align: center;
+        color: var(--gray);
+    }
+    
+    .activity-icon {
+        font-size: 48px;
+        margin-bottom: 20px;
+        color: var(--light-gray);
+    }
+    
+    .activity-text {
+        font-size: 16px;
+        max-width: 400px;
+        line-height: 1.6;
+    }
+    
+    /* Responsive */
+    @media (max-width: 1024px) {
+        .cards-container {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+    
+    @media (max-width: 768px){ 
+        .cards-container {
+            grid-template-columns: 1fr;
+        }
+        
+        .page-header {
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+        
+        .user-info {
+            display: none;
+        }
+    }
+    
+    @media (max-width: 576px) {
+        .content {
+            padding: 20px;
+        }
+        
+        .header {
+            padding: 0 20px;
+        }
+        
+        .dashboard-card {
+            padding: 20px;
+        }
+        
+        .sku-activity-section {
+            padding: 20px;
+        }
+    }
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="sidebar">
+        <div class="sidebar-header">
+            <div class="sidebar-logo">
+                 Trooba
+            </div>
+        </div>
+        <div class="sidebar-menu">
+            <div class="menu-label">Main</div>
+            <a href="{%url 'DemoDashboard' %}" class="menu-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="#" class="menu-item"><i class="fas fa-cube"></i> Inventory Management</a>
+            <a href="#" class="menu-item"><i class="fas fa-chart-bar"></i> Pricing Wizard</a>
+            <a href="#" class="menu-item"><i class="fas fa-history"></i> Marketing Intelligence</a>
+            <a href="#" class="menu-item"><i class="fas fa-boxes"></i> Business Insights</a>
+            <a href="{%url 'DemoMasterDataHub' %}" class="menu-item active"><i class="fas fa-truck"></i> Master DataHub</a>
+            <a href="{%url 'DemoSettings'%}" class="menu-item"><i class="fas fa-cog"></i> Settings</a>
+            <a href="#" class="menu-item"><i class="fas fa-question-circle"></i> Help & Support</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h2>Master Data Hub</h2>
+            <div class="header-right">
+                <div class="user-profile">
+                    <div class="user-avatar">JD</div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="content">
+            <div class="page-header">
+                <h1 class="page-title">Master Data Hub Overview</h1>
+            </div>
+            
+            <div class="cards-container">
+                <div class="dashboard-card">
+                    <div class="card-icon"><i class="fas fa-cubes"></i></div>
+                    <div class="card-title">Total SKUs</div>
+                    <div class="card-value">{{ skucount }}</div>
+                    <div class="card-description">Active products in catalog</div>
+                </div>
+                
+                <div class="dashboard-card">
+                    <div class="card-icon"><i class="fas fa-tags"></i></div>
+                    <div class="card-title">Total Categories</div>
+                    <div class="card-value">{{ categories }}</div>
+                    <div class="card-description">Product classifications</div>
+                </div>
+                
+                <div class="dashboard-card">
+                    <div class="card-icon"><i class="fas fa-box-open"></i></div>
+                    <div class="card-title">Inactive / Draft Products</div>
+                    <div class="card-value">{{ inactiveproducts }}</div>
+                    <div class="card-description">Requiring attention</div>
+                </div>
+            </div>
+            
+            <div class="sku-activity-section">
+                <div class="section-header">
+                    <h2 class="section-title">SKU Activity</h2>
+                </div>
+                <div class="activity-placeholder">
+                    <div class="activity-icon">
+                        <i class="fas fa-chart-bar"></i>
+                    </div>
+                    <p class="activity-text">SKU activity data will be displayed here. This section will show recent changes, updates, and performance metrics for your product catalog.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Simple hover effects
+    document.addEventListener('DOMContentLoaded', function() {
+        const cards = document.querySelectorAll('.dashboard-card');
+        
+        cards.forEach(card => {
+            card.addEventListener('mouseenter', function() {
+                this.style.cursor = 'pointer';
+            });
+            
+            card.addEventListener('mouseleave', function() {
+                this.style.cursor = 'default';
+            });
+        });
+    });
+</script>
+</body>
+</html>

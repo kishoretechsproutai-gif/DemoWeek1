@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Shopify Connection - Trooba AI Inventory Forecasting</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<style>
+    * { margin:0; padding:0; box-sizing:border-box; font-family:'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+    :root { --primary:#2563eb; --primary-dark:#1d4ed8; --secondary:#7e22ce; --dark:#1e293b; --gray:#64748b; --error:#ef4444; --sidebar-width:260px; --header-height:70px; }
+    body { color: var(--dark); background-color: #f9fafb; overflow-x: hidden; }
+
+    .dashboard-container { display:flex; min-height:100vh; }
+    .sidebar { width: var(--sidebar-width); background: var(--dark); color:white; position:fixed; height:100vh; overflow-y:auto; z-index:1000; transition: all 0.3s ease; }
+    .sidebar-header { padding:24px 20px; border-bottom:1px solid rgba(255,255,255,0.1); display:flex; align-items:center; }
+    .sidebar-logo { font-size:22px; font-weight:700; color:white; display:flex; align-items:center; }
+    .sidebar-logo i { margin-right:10px; color: var(--primary); }
+    .sidebar-menu { padding:20px 0; }
+    .menu-label { padding:10px 20px; font-size:12px; text-transform:uppercase; color:#94a3b8; letter-spacing:1px; }
+    .menu-item { display:flex; align-items:center; padding:14px 20px; color:#cbd5e1; text-decoration:none; transition: all 0.3s; border-left:4px solid transparent; }
+    .menu-item:hover, .menu-item.active { background-color: rgba(255,255,255,0.05); color:white; border-left-color: var(--primary); }
+    .menu-item i { margin-right:12px; width:20px; text-align:center; }
+    .menu-item.active i { color: var(--primary); }
+    .main-content { flex:1; margin-left: var(--sidebar-width); width: calc(100% - var(--sidebar-width)); }
+
+    .header { height: var(--header-height); background:white; box-shadow: 0 4px 12px rgba(0,0,0,0.05); display:flex; align-items:center; justify-content:space-between; padding:0 30px; position:sticky; top:0; z-index:100; }
+
+    .content { padding:30px; }
+    .page-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:30px; }
+    .page-title { font-size:24px; font-weight:700; color: var(--dark); }
+    .settings-card { background:white; border-radius:12px; padding:30px; box-shadow:0 4px 12px rgba(0,0,0,0.05); margin-bottom:30px; }
+    .form-group { margin-bottom:24px; }
+    .form-label { display:block; font-weight:600; margin-bottom:8px; color: var(--dark); }
+    .form-input { width:100%; padding:14px 16px; border:2px solid #e2e8f0; border-radius:8px; font-size:16px; transition: border-color 0.3s, box-shadow 0.3s; }
+    .form-input:focus { outline:none; border-color: var(--primary); box-shadow:0 0 0 3px rgba(37,99,235,0.2); }
+    .form-button { padding:12px 24px; background-color: var(--primary); color:white; border:none; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; display:inline-flex; align-items:center; gap:8px; }
+    .form-button:hover { background-color: var(--primary-dark); }
+
+    .loading-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:2000; opacity:0; visibility:hidden; transition: opacity 0.3s, visibility 0.3s; }
+    .loading-overlay.active { opacity:1; visibility:visible; }
+    .loading-content { background:white; border-radius:16px; padding:40px; text-align:center; max-width:500px; width:90%; box-shadow:0 20px 40px rgba(0,0,0,0.2); }
+    .loading-spinner { width:80px; height:80px; border:4px solid rgba(37,99,235,0.2); border-top:4px solid var(--primary); border-radius:50%; animation:spin 1.5s linear infinite; margin:0 auto 20px; }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    .modal-overlay { position:fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.7); display:flex; align-items:center; justify-content:center; z-index:2000; opacity:0; visibility:hidden; transition: opacity 0.3s, visibility 0.3s; }
+    .modal-overlay.active { opacity:1; visibility:visible; }
+    .modal-content { background:white; border-radius:16px; padding:40px; text-align:center; max-width:500px; width:90%; box-shadow:0 20px 40px rgba(0,0,0,0.2); }
+    .modal-icon { width:60px; height:60px; border-radius:50%; background: var(--primary); display:flex; align-items:center; justify-content:center; margin:0 auto 20px; color:white; font-size:24px; }
+    .modal-title { font-size:24px; font-weight:700; color: var(--dark); margin-bottom:16px; }
+    .modal-message { color: var(--gray); margin-bottom:30px; line-height:1.6; }
+    .modal-button { padding:12px 24px; background-color: var(--primary); color:white; border:none; border-radius:8px; font-size:16px; font-weight:600; cursor:pointer; }
+    .modal-button:hover { background-color: var(--primary-dark); }
+</style>
+</head>
+<body>
+<div class="dashboard-container">
+    <div class="sidebar">
+        <div class="sidebar-header"><div class="sidebar-logo"> Trooba</div></div>
+        <div class="sidebar-menu">
+            <div class="menu-label">Main</div>
+            <a href="{%url 'DemoDashboard' %}" class="menu-item"><i class="fas fa-home"></i> Dashboard</a>
+            <a href="#" class="menu-item"><i class="fas fa-cube"></i> Inventory Management</a>
+            <a href="#" class="menu-item"><i class="fas fa-chart-bar"></i>Pricing Wizard</a>
+            <a href="#" class="menu-item"><i class="fas fa-history"></i> Marketing Intelligence</a>
+            <a href="#" class="menu-item"><i class="fas fa-boxes"></i> Business Insights</a>
+            <a href="{%url 'DemoMasterDataHub' %}" class="menu-item"><i class="fas fa-truck"></i> Master DataHub</a>
+            <a href="{%url 'DemoSettings'%}" class="menu-item active"><i class="fas fa-cog"></i> Settings</a>
+            <a href="#" class="menu-item"><i class="fas fa-question-circle"></i> Help & Support</a>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="content">
+            <div class="page-header"><h1 class="page-title">Shopify Connection</h1></div>
+
+            <div class="settings-card">
+                <form id="shopifyForm">
+                    <div class="form-group">
+                        <label for="shopifyUrl" class="form-label">Shopify Store URL</label>
+                        <input id="shopifyUrl" class="form-input" placeholder="your-store.myshopify.com" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="accessToken" class="form-label">Access Token</label>
+                        <input id="accessToken" type="password" class="form-input" placeholder="Enter your access token" required>
+                    </div>
+                    <button type="submit" class="form-button"><i class="fas fa-plug"></i> Connect Shopify Store</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="loading-overlay" id="loadingOverlay">
+    <div class="loading-content">
+        <div class="loading-spinner"></div>
+        <h3>Connecting...</h3>
+    </div>
+</div>
+
+<div class="modal-overlay" id="modalOverlay">
+    <div class="modal-content">
+        <div class="modal-icon"><i class="fas fa-check"></i></div>
+        <h3 class="modal-title">Connection Successful!</h3>
+        <p class="modal-message">Shopify data fetch has started and will complete overnight. Come back tomorrow to see your updated inventory forecasts.</p>
+        <button id="modalButton" class="modal-button">OK</button>
+    </div>
+</div>
+
+<script>
+const shopifyForm = document.getElementById('shopifyForm');
+const loadingOverlay = document.getElementById('loadingOverlay');
+const modalOverlay = document.getElementById('modalOverlay');
+const modalButton = document.getElementById('modalButton');
+
+shopifyForm.addEventListener('submit', function(e){
+    e.preventDefault();
+    const shopifyUrl = document.getElementById('shopifyUrl').value.trim();
+    const accessToken = document.getElementById('accessToken').value.trim();
+    if(!shopifyUrl || !accessToken){
+        alert('Please fill in all fields');
+        return;
+    }
+
+    loadingOverlay.classList.add('active');
+    setTimeout(()=>{
+        loadingOverlay.classList.remove('active');
+        modalOverlay.classList.add('active');
+    }, 3000);
+});
+
+modalButton.addEventListener('click', ()=>{ modalOverlay.classList.remove('active'); });
+modalOverlay.addEventListener('click', e => { if(e.target === modalOverlay) modalOverlay.classList.remove('active'); });
+</script>
+</body>
+</html>
